@@ -1,33 +1,28 @@
-# Usa la imagen base de .NET 10.0 SDK para compilar
+# Imagen base para construir (SDK .NET 10)
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-# Copia los archivos del proyecto
-COPY ["Biblioteca.API/Biblioteca.API.csproj", "Biblioteca.API/"]
-COPY ["Biblioteca.Modelos/Biblioteca.Modelos.csproj", "Biblioteca.Modelos/"]
+# Copiar proyectos
+COPY Biblioteca.Modelos/Biblioteca.Modelos.csproj Biblioteca.Modelos/
+COPY Biblioteca.API/Biblioteca.API.csproj Biblioteca.API/
 
-# Restaura las dependencias
+# Restaurar dependencias
 RUN dotnet restore "Biblioteca.API/Biblioteca.API.csproj"
 
-# Copia todo el código fuente
+# Copiar todo el código
 COPY . .
 
-# Compila el proyecto
+# Publicar
 WORKDIR "/src/Biblioteca.API"
-RUN dotnet build "Biblioteca.API.csproj" -c Release -o /app/build
+RUN dotnet publish -c Release -o /app/publish
 
-# Publica la aplicación
-FROM build AS publish
-RUN dotnet publish "Biblioteca.API.csproj" -c Release -o /app/publish /p:UseAppHost=false
-
-# Imagen final para ejecutar la aplicación
+# Imagen final (Runtime .NET 10)
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
+COPY --from=build /app/publish .
+
+# Exponer puerto
 EXPOSE 8080
-EXPOSE 8081
+ENV ASPNETCORE_URLS=http://+:8080
 
-# Copia los archivos publicados
-COPY --from=publish /app/publish .
-
-# Punto de entrada
 ENTRYPOINT ["dotnet", "Biblioteca.API.dll"]
