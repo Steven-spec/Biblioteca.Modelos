@@ -1,56 +1,63 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
-namespace Biblioteca.API
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+builder.Services.AddControllers()
+    .AddNewtonsoftJson(options =>
+        options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore
+    );
+
+// Configuración de la base de datos
+var connectionString = builder.Configuration.GetConnectionString("BibliotecaAPIContext.postgres")
+    ?? Environment.GetEnvironmentVariable("DATABASE_URL"); // Variable de entorno de Render
+
+// Conversión del string de conexión si viene de Render
+if (connectionString?.StartsWith("postgres://") == true)
 {
-    public class Program
-    {
-        public static void Main(string[] args)
-        {
-            var builder = WebApplication.CreateBuilder(args);
-            builder.Services.AddDbContext<BibliotecaAPIContext>(options =>
-            // options.UseSqlServer(builder.Configuration.GetConnectionString("BibliotecaAPIContext") ?? throw new InvalidOperationException("Connection string 'BibliotecaAPIContext' not found."))
-             options.UseNpgsql(builder.Configuration.GetConnectionString("BibliotecaAPIContext.postgres") ?? throw new InvalidOperationException("Connection string 'BibliotecaAPIContext' not found."))
-            //options.UseOracle(builder.Configuration.GetConnectionString("BibliotecaAPIContext.oracle") ?? throw new InvalidOperationException("Connection string 'BibliotecaAPIContext' not found."))
-            //options.UseMySql(
-            // builder.Configuration.GetConnectionString("BibliotecaAPIContext.mariadb") ?? throw new InvalidOperationException("Connection string 'BibliotecaAPIContext' not found."),
-            //Microsoft.EntityFrameworkCore.ServerVersion.Parse("12.0.2-MariaDB"))  
-            );
-
-
-            // Add services to the container.
-
-            builder.Services.AddControllers();
-            // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-            builder.Services.AddEndpointsApiExplorer();
-            builder.Services.AddSwaggerGen();
-
-            //Configure JSON options
-            builder.Services    
-                .AddControllers()
-                .AddNewtonsoftJson(
-                options =>
-                options.SerializerSettings.ReferenceLoopHandling
-                = Newtonsoft.Json.ReferenceLoopHandling.Ignore
-            );
-
-            var app = builder.Build();
-
-            // Configure the HTTP request pipeline.
-            if (app.Environment.IsDevelopment())
-            {
-                app.UseSwagger();
-                app.UseSwaggerUI();
-            }
-
-            app.UseHttpsRedirection();
-
-            app.UseAuthorization();
-
-
-            app.MapControllers();
-
-            app.Run();
-        }
-    }
+    var uri = new Uri(connectionString);
+    connectionString =
+        $"Host={uri.Host};Port={uri.Port};Database={uri.AbsolutePath.Trim('/')};Username={uri.UserInfo.Split(':')[0]};Password={uri.UserInfo.Split(':')[1]};SSL Mode=Require;Trust Server Certificate=true";
 }
+
+builder.Services.AddDbContext<BibliotecaAPIContext>(options =>
+    options.UseNpgsql(connectionString));
+
+// SWAGGER
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+// CORS
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll",
+        builder => builder
+            .AllowAnyOrigin()
+            .AllowAnyMethod()
+            .AllowAnyHeader());
+});
+
+var app = builder.Build();
+
+// Aplicar migraciones automáticamente al iniciar
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider.GetRequiredService<BibliotecaAPIContext>();
+    context.Database.Migrate();
+}
+
+// Middleware
+app.UseSwagger();
+app.UseSwaggerUI(c =>
+{
+    c.SwaggerEndpoint("/swagger/v1/swagger.json", "Biblioteca API V1");
+    c.RoutePrefix = "swagger";
+});
+
+app.UseCors("AllowAll");
+
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run();
