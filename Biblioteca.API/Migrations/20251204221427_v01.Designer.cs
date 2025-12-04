@@ -10,7 +10,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Biblioteca.API.Migrations
 {
     [DbContext(typeof(BibliotecaAPIContext))]
-    [Migration("20251204145502_v01")]
+    [Migration("20251204221427_v01")]
     partial class v01
     {
         /// <inheritdoc />
