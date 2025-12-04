@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Biblioteca.API/Biblioteca.API.csproj" />
+  <Project Path="Biblioteca.ApiTest/Biblioteca.ApiTest.csproj" />
+  <Project Path="Biblioteca.Modelos/Biblioteca.Modelos.csproj" />
+</Solution>
