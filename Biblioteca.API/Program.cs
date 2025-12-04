@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Biblioteca.API
 {
@@ -10,7 +11,8 @@ namespace Biblioteca.API
             var builder = WebApplication.CreateBuilder(args);
             builder.Services.AddDbContext<BibliotecaAPIContext>(options =>
             // options.UseSqlServer(builder.Configuration.GetConnectionString("BibliotecaAPIContext") ?? throw new InvalidOperationException("Connection string 'BibliotecaAPIContext' not found."))
-             options.UseNpgsql(builder.Configuration.GetConnectionString("BibliotecaAPIContext.postgres") ?? throw new InvalidOperationException("Connection string 'BibliotecaAPIContext' not found."))
+             //options.UseNpgsql(builder.Configuration.GetConnectionString("BibliotecaAPIContext.postgres") ?? throw new InvalidOperationException("Connection string 'BibliotecaAPIContext' not found."))
+             options.UseNpgsql(builder.Configuration.GetConnectionString("BibliotecaAPIContext.render")?? throw new InvalidOperationException("Connection string 'BibliotecaAPIContext.render' not found."))
             //options.UseOracle(builder.Configuration.GetConnectionString("BibliotecaAPIContext.oracle") ?? throw new InvalidOperationException("Connection string 'BibliotecaAPIContext' not found."))
             //options.UseMySql(
             // builder.Configuration.GetConnectionString("BibliotecaAPIContext.mariadb") ?? throw new InvalidOperationException("Connection string 'BibliotecaAPIContext' not found."),
