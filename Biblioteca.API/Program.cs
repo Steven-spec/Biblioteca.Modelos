@@ -26,7 +26,7 @@ namespace Biblioteca.API
             builder.Services.AddSwaggerGen();
 
             //Configure JSON options
-            builder.Services
+            builder.Services    
                 .AddControllers()
                 .AddNewtonsoftJson(
                 options =>
